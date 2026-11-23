@@ -2,7 +2,27 @@
   <img src="assets/mascot/pip_flight_loop.gif" alt="Pip, the courier bird" width="200">
 </p>
 
-# AI Job Search
+<div align="center">
+
+# AI Job Search · Personal Fork
+
+**A personal fork of the open-source AI-assisted job application framework.**
+
+![Visibility](https://img.shields.io/badge/Visibility-Public-168268?style=flat-square) ![AI](https://img.shields.io/badge/Workflow-Claude_Code_%2B_OpenCode-7C3AED?style=flat-square) ![Focus](https://img.shields.io/badge/Focus-Job_Search-2563eb?style=flat-square)
+
+[Getting started](#quick-start) · [How it works](#what-this-is) · [Tools](#other-commands) · [Credits](#acknowledgements)
+
+</div>
+
+---
+
+> **Repository context:** This repository is a fork of [ai-job-search-dev/ai-job-search](https://github.com/ai-job-search-dev/ai-job-search). The historical success story, first-person biography, donation links, and framework origin in the original documentation below belong to the original project and its contributors—not necessarily to this GitHub account.
+
+## About this copy
+
+This fork retains the upstream framework's documentation, license, and attribution. Use the original setup guide below for features and installation; the upstream project remains the source of its own case study and credit.
+
+---
 
 *The job search that runs on your machine.*
 
