@@ -3,7 +3,7 @@
 # It fetches the upstream template, runs tools/upstream_triage.py to sort the
 # commits this fork lacks into "worth reviewing" vs "probably skip" (dropping
 # cherry-picks already applied and changes that only touch files this fork
-# removed), and writes the result into a single rolling issue. You read it and
+# removed), and writes the result to the Actions run summary. You read it and
 # port anything worth porting by hand.
 #
 # The report/act boundary is deliberate and load-bearing: the report stops at
@@ -19,9 +19,8 @@
 # Runs only on forks (guarded below), so the upstream template never triggers
 # it against itself - GitHub also leaves inherited workflows disabled on a fork
 # until the owner enables Actions, so the guard is a second fence, not the only
-# one. Token is the built-in GITHUB_TOKEN, scoped to reading contents and
-# writing issues in this repo only: the digest can never be written outside the
-# fork.
+# one. The built-in GITHUB_TOKEN is read-only; no issue tracker or write
+# permission is needed.
 
 name: Upstream watch
 
@@ -32,7 +31,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 jobs:
   triage:
@@ -45,6 +43,7 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
@@ -63,23 +62,13 @@ jobs:
           } > report.md
           cat report.md
 
-      - name: Open or update the rolling issue
-        env:
-          # Built-in token is scoped to this repo only, so the digest can never
-          # be written outside the fork.
-          GH_TOKEN: ${{ github.token }}
-          # Pin to this fork. Without it, the `upstream` git remote added above
-          # makes gh's remote resolution target the base repo, so the digest
-          # would land on upstream's tracker instead of the fork's.
-          GH_REPO: ${{ github.repository }}
+      - name: Publish triage report to run summary
         run: |
-          title="Upstream sync watch"
-          existing=$(gh issue list --state open --search "in:title \"$title\"" \
-            --json number,title --jq ".[] | select(.title==\"$title\") | .number" | head -n1)
-          if [ -n "$existing" ]; then
-            gh issue edit "$existing" --body-file report.md
-            echo "Updated issue #$existing"
+          # GitHub caps each step summary at 1 MiB. The full report remains
+          # in the Build triage report logs even when it exceeds that cap.
+          if [ "$(wc -c < report.md)" -le 1048576 ]; then
+            cat report.md >> "$GITHUB_STEP_SUMMARY"
           else
-            gh issue create --title "$title" --body-file report.md
-            echo "Created a new rolling issue"
+            printf '%s\n' '## Upstream triage report' \
+              'The report exceeds the 1 MiB summary limit. See the Build triage report step logs for the full report.' >> "$GITHUB_STEP_SUMMARY"
           fi

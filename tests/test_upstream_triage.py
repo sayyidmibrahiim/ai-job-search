@@ -1,7 +1,9 @@
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 
@@ -162,19 +164,44 @@ class MissingUpstreamRefTests(TriageRepoFixture):
 
 class WorkflowGuardTests(unittest.TestCase):
     """The workflow must no-op on the upstream template, so a template clone
-    never opens an issue by surprise. GitHub Actions can't run offline, so we
+    never runs an unnecessary report. GitHub Actions can't run offline, so we
     pin the guard by asserting the job's `if` condition excludes upstream."""
 
     def test_workflow_is_guarded_against_upstream(self):
         text = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn(f"github.repository != '{UPSTREAM_SLUG}'", text)
 
-    def test_workflow_uses_builtin_token_only(self):
+    def test_workflow_is_read_only_and_does_not_require_issues(self):
         text = WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("GH_TOKEN: ${{ github.token }}", text)
-        # A cross-repo PAT is what let an early run write outside its own repo;
-        # the built-in token can't. Make sure no PAT secret sneaks back in.
+        self.assertIn("permissions:\n  contents: read\n", text)
+        self.assertIn("persist-credentials: false", text)
+        self.assertNotIn("issues: write", text)
+        self.assertNotIn("gh issue", text)
+        self.assertNotIn("GH_TOKEN:", text)
         self.assertNotIn("secrets.", text)
+
+    def run_summary_step(self, report: bytes) -> bytes:
+        text = WORKFLOW.read_text(encoding="utf-8")
+        script = textwrap.dedent(text.split(
+            "      - name: Publish triage report to run summary\n        run: |\n", 1
+        )[1])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "report.md").write_bytes(report)
+            summary = root / "summary.md"
+            subprocess.run(["bash", "-e", "-c", script], cwd=root, check=True,
+                           env={**os.environ, "GITHUB_STEP_SUMMARY": str(summary)})
+            return summary.read_bytes()
+
+    def test_workflow_publishes_complete_report_to_summary(self):
+        report = b"## Upstream triage\n\n| Commit | Review |\n"
+        self.assertEqual(self.run_summary_step(report), report)
+
+    def test_workflow_summary_handles_github_size_limit(self):
+        report = b"x" * (1024 * 1024 + 1)
+        summary = self.run_summary_step(report)
+        self.assertLess(len(summary), 1024 * 1024)
+        self.assertIn(b"Build triage report", summary)
 
     def test_actions_are_sha_pinned(self):
         text = WORKFLOW.read_text(encoding="utf-8")

@@ -326,7 +326,7 @@ Upstream keeps improving the methodology files your fork has personalized, so pl
      python3 tools/upstream_triage.py --remote upstream
      ```
 
-     Forks also inherit a `.github/workflows/upstream-watch.yml` that runs this weekly and writes the result into a single rolling issue (it no-ops on the upstream template itself, and stays disabled on a fork until you enable Actions).
+     Forks also inherit a `.github/workflows/upstream-watch.yml` that runs this weekly and publishes the result to the **Summary** of each run under **Actions → Upstream watch**. It also supports **Run workflow** for an on-demand report. No Issues feature or write permission is required. It no-ops on the upstream template itself and stays disabled on a fork until you enable Actions. If the report exceeds the summary size limit, the full report is available in the **Build triage report** step logs.
 3. **Merge normally.** `git merge upstream/master` (or `git pull`) three-way-merges upstream's edits around your personalization; because methodology edits rarely touch the lines `/setup` filled in, most updates land cleanly. A conflict in a personalized file is a *feature*, not a failure — it means upstream changed methodology in a section you customized, and the version marker plus its changelog commit tell you why. Resolve by keeping your data and adopting the methodology change around it.
 
 ## Troubleshooting
